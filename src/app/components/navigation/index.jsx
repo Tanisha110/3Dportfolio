@@ -8,7 +8,7 @@ const Navigation = () => {
     const angleIncrement = 360 / BtnList.length;
 
     return (
-        <div className="w-1/2 fixed h-screen flex items-center justify-center z-50 right-0" style={{
+        <div className="relative flex h-full w-full items-center justify-center z-50" style={{
             transform: 'scale(1.0) translateX(-5px)',
         }}>
             <div className="flex items-center justify-center relative hover:pause animate-spin-slow group">

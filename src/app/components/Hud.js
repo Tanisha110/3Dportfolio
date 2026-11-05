@@ -367,11 +367,11 @@ export function HudLayer({ total = 3 }) {
         </div>
 
         <div className="hud-bar hud-bar-l">
-          <span className="hud-led" /> SYS ONLINE <i>//</i> SECTOR <b data-hud="sector">01</b>/
-          {String(total).padStart(2, "0")} <i>//</i> SCROLL <b data-hud="scroll">000</b>%
+          <span className="hud-led" /> SYS ONLINE <i>{"//"}</i> SECTOR <b data-hud="sector">01</b>/
+          {String(total).padStart(2, "0")} <i>{"//"}</i> SCROLL <b data-hud="scroll">000</b>%
         </div>
         <div className="hud-bar hud-bar-r">
-          LOCAL <b ref={clockRef}>--:--:--</b> <i>//</i> <b ref={cursorRef}>X0000 Y0000</b>
+          LOCAL <b ref={clockRef}>--:--:--</b> <i>{"//"}</i> <b ref={cursorRef}>X0000 Y0000</b>
         </div>
       </div>
     </>

@@ -70,6 +70,17 @@ export function Slam({ text, trigger = "in", className = "", delay = 0 }) {
   );
 }
 
+/* A few floating glass objects behind the content (desktop only) */
+export function GlassShapes() {
+  return (
+    <div className="fx-shapes" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}
+
 /* Huge outlined section number that drifts sideways as you scroll */
 export function Index({ n }) {
   return (
@@ -103,8 +114,9 @@ export function FxStyles() {
     <style>{`
       :root {
         --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-        --glass-blur: 16px;
-        --glass-tint: rgba(8, 18, 42, 0.5);
+        --glass-blur: 22px;
+        --glass-tint: rgba(8, 18, 42, 0.42);
+        --m: clamp(1.25rem, 6vw, 6rem); /* page margin, used everywhere */
         --ink: #e0f2fe;
       }
 
@@ -113,12 +125,12 @@ export function FxStyles() {
       .fx-aurora i { position: absolute; border-radius: 50%; will-change: transform; }
       .fx-aurora i:nth-child(1) {
         width: 60vw; height: 60vw; left: -15vw; top: 10vh;
-        background: radial-gradient(circle, rgba(129,140,248,0.2), transparent 65%);
+        background: radial-gradient(circle, rgba(129,140,248,0.3), transparent 65%);
         animation: auroraA 40s ease-in-out infinite alternate;
       }
       .fx-aurora i:nth-child(2) {
         width: 55vw; height: 55vw; right: -10vw; bottom: -20vh;
-        background: radial-gradient(circle, rgba(109,99,163,0.22), transparent 65%);
+        background: radial-gradient(circle, rgba(109,99,163,0.3), transparent 65%);
         animation: auroraB 50s ease-in-out infinite alternate;
       }
       @keyframes auroraA { to { transform: translate3d(6vw, -4vh, 0); } }
@@ -126,7 +138,7 @@ export function FxStyles() {
 
       .fx-grid {
         position: fixed; inset: 0; z-index: 1; pointer-events: none;
-        display: flex; justify-content: space-between; padding: 0 3vw;
+        display: flex; justify-content: space-between; padding: 0 var(--m);
       }
       .fx-grid i { width: 1px; height: 100%; background: rgba(224,242,254,0.07); }
       @media (max-width: 767px) { .fx-grid i:nth-child(2), .fx-grid i:nth-child(4) { display: none; } }
@@ -135,30 +147,35 @@ export function FxStyles() {
       .fx-panel {
         --tint: var(--glass-tint);
         position: relative; display: flex; flex-direction: column;
-        border-radius: 14px; overflow: hidden;
+        border-radius: 16px; overflow: hidden;
         background:
-          linear-gradient(135deg, rgba(255,255,255,0.11), rgba(255,255,255,0.025) 42%, rgba(255,255,255,0.045)),
+          radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,0.16), transparent 55%),
+          linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02) 45%, rgba(255,255,255,0.05)),
           var(--tint);
-        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-        backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+        backdrop-filter: blur(var(--glass-blur)) saturate(170%);
         box-shadow:
-          inset 0 1px 0 rgba(255,255,255,0.26),
-          inset 0 -22px 44px -34px rgba(125,211,252,0.16),
-          0 34px 70px -30px rgba(0,6,18,0.85);
+          inset 0 1px 0 rgba(255,255,255,0.3),
+          inset 0 -26px 50px -36px rgba(125,211,252,0.22),
+          0 40px 80px -32px rgba(0,6,18,0.9);
       }
-      .fx-panel.fx-indigo { --tint: rgba(22, 20, 58, 0.52); }
+      .fx-panel.fx-indigo { --tint: rgba(22, 20, 58, 0.46); }
+      /* gradient hairline edge */
       .fx-panel::after {
         content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
         pointer-events: none; z-index: 6;
-        background: linear-gradient(145deg, rgba(255,255,255,0.6), rgba(255,255,255,0.08) 36%,
-          rgba(125,211,252,0) 62%, rgba(129,140,248,0.4));
+        background: linear-gradient(145deg, rgba(255,255,255,0.65), rgba(255,255,255,0.08) 34%,
+          rgba(125,211,252,0) 60%, rgba(129,140,248,0.5));
         -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
         -webkit-mask-composite: xor; mask-composite: exclude;
       }
+      /* light sweep across the glass on hover */
       .fx-panel::before {
         content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5;
-        background: radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,0.13), transparent 55%);
+        background: linear-gradient(110deg, transparent 36%, rgba(255,255,255,0.16) 48%, transparent 60%);
+        transform: translateX(-130%); transition: transform 1.1s cubic-bezier(.22,1,.36,1);
       }
+      .fx-panel:hover::before { transform: translateX(130%); }
       .fx-inner { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
       .fx-body { padding: 16px 20px 20px; }
       /* brutalist label: solid, square, mono, glued to the corner */
@@ -178,31 +195,59 @@ export function FxStyles() {
       }
       .sp-tile:hover { transform: rotateY(0deg) translateZ(18px); }
       .tilt-wrap, .tilt-card { height: 100%; }
-      .tilt-card, .tilt-card::after { border-radius: 14px; }
+      .tilt-card, .tilt-card::after { border-radius: 16px; }
       .term-window::after { display: none; }
+
+      /* ---------- floating glass objects ---------- */
+      .fx-shapes { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: none; }
+      @media (min-width: 1024px) { .fx-shapes { display: block; } }
+      .fx-shapes i {
+        position: absolute; display: block;
+        background:
+          radial-gradient(circle at 30% 22%, rgba(255,255,255,0.4), rgba(255,255,255,0.06) 42%, rgba(125,211,252,0.1)),
+          rgba(255,255,255,0.03);
+        -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -10px 24px -12px rgba(125,211,252,0.4),
+          0 36px 60px -24px rgba(0,6,18,0.8);
+        animation: shapeFloat 10s ease-in-out infinite;
+      }
+      .fx-shapes i:nth-child(1) { width: 120px; height: 120px; border-radius: 50%; left: 47vw; top: 20vh; }
+      .fx-shapes i:nth-child(2) {
+        width: 110px; height: 160px; border-radius: 30px; right: calc(var(--m) - 1.5vw); top: 17vh;
+        transform: rotate(14deg); animation-duration: 12s; animation-delay: -4s;
+      }
+      .fx-shapes i:nth-child(3) {
+        width: 84px; height: 84px; border-radius: 50%; left: 41vw; bottom: 9vh;
+        background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.3);
+        animation-duration: 14s; animation-delay: -7s;
+      }
+      @keyframes shapeFloat { 0%,100% { translate: 0 0; } 50% { translate: 0 -18px; } }
 
       /* ---------- glass navbar ---------- */
       .fx-nav {
-        border-radius: 14px;
+        border-radius: 16px;
         background:
           linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03)),
-          rgba(6, 14, 34, 0.5);
-        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-        backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1px rgba(255,255,255,0.09),
+          rgba(6, 14, 34, 0.66);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+        backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), inset 0 0 0 1px rgba(255,255,255,0.1),
           0 20px 50px -24px rgba(0,6,18,0.85);
       }
+      /* An animated ANCESTOR turns into a "backdrop root" and kills the blur,
+         so the slide-down lives on the glass element itself. */
+      .page-ready .fx-nav { animation: slideDown 0.7s cubic-bezier(.22,1,.36,1) both; }
 
       /* ---------- brutalist section rule ---------- */
       .fx-rule {
-        display: flex; justify-content: space-between; gap: 16px;
+        display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px;
         padding-top: 10px; border-top: 2px solid var(--ink);
         font: 0.66rem var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: #bae6fd;
       }
       .fx-num {
-        position: absolute; right: 0; top: -3vw; z-index: -1; pointer-events: none;
-        font-size: clamp(7rem, 20vw, 22rem); line-height: 0.8;
-        color: transparent; -webkit-text-stroke: 1.5px rgba(125,211,252,0.32);
+        position: absolute; right: 0; top: -1vw; z-index: -1; pointer-events: none;
+        font-size: clamp(4.5rem, 11vw, 11rem); line-height: 0.8;
+        color: transparent; -webkit-text-stroke: 1px rgba(125,211,252,0.22);
       }
 
       /* ---------- slam letters ---------- */
@@ -214,7 +259,7 @@ export function FxStyles() {
         animation-delay: calc(var(--k) * 55ms + var(--d, 0ms));
       }
       @keyframes slamUp { from { transform: translateY(108%); } to { transform: none; } }
-      .slam.outline { color: transparent; -webkit-text-stroke: 2px var(--ink); }
+      .slam.outline { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
 
       /* ---------- tape marquee ---------- */
       .mq { width: 120vw; margin-left: -10vw; overflow: hidden; }
@@ -230,8 +275,8 @@ export function FxStyles() {
       }
       .mq-track { display: flex; width: max-content; will-change: transform; }
       .mq-item {
-        display: inline-flex; align-items: center; gap: 2.2rem; padding: 0.55rem 1.1rem 0.55rem 0;
-        font: 700 clamp(1.4rem, 3.6vw, 3.4rem)/1 var(--mono); letter-spacing: -0.02em; text-transform: uppercase;
+        display: inline-flex; align-items: center; gap: 1.6rem; padding: 0.5rem 1rem 0.5rem 0;
+        font: 700 clamp(1rem, 2.3vw, 2.1rem)/1 var(--mono); letter-spacing: -0.02em; text-transform: uppercase;
         white-space: nowrap;
       }
       .mq-item b { font-weight: 400; color: #6d63a3; }
@@ -275,7 +320,29 @@ export function FxStyles() {
         -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 6px 6px 0 var(--sh);
       }
 
+      .fx-link {
+        display: flex; align-items: center; justify-content: space-between; padding: 16px 18px;
+        border-radius: 14px; font: 600 0.72rem var(--mono); letter-spacing: 0.18em; text-transform: uppercase;
+        color: var(--ink); background: rgba(255,255,255,0.06);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16), inset 0 1px 0 rgba(255,255,255,0.22);
+        -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+        transition: background 0.25s, color 0.25s;
+      }
+      .fx-link:hover { background: var(--ink); color: #00101c; }
+
       .orbit-ring { border-color: rgba(125,211,252,0.3); }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 1023px) {
+        .sp-tile { transform: none; }
+        .sp-tile:hover { transform: none; }
+        .fx-panel { --glass-blur: 12px; }
+      }
+      @media (max-width: 640px) {
+        .fx-btn { padding: 13px 20px; font-size: 0.72rem; }
+        .fx-num { display: none; }
+        .mq { transform-origin: center; }
+      }
 
       /* fallback (no scroll-driven animations): classic JS-driven vars */
       .fx-out-4 { opacity: calc(1 - var(--p01, 0) * 4); }
@@ -340,16 +407,16 @@ export function FxStyles() {
         }
         .mq-track.mq-rev { animation-name: mqMoveRev; }
 
-        @keyframes driftX  { from { translate: -5vw 0; } to { translate: 5vw 0; } }
-        @keyframes driftL  { from { translate: 0 0; } to { translate: -9vw 0; } }
-        @keyframes driftR  { from { translate: 0 0; } to { translate: 9vw 0; } }
+        @keyframes driftX  { from { translate: -2vw 0; } to { translate: 2vw 0; } }
+        @keyframes driftL  { from { translate: 0 0; } to { translate: -5vw 0; } }
+        @keyframes driftR  { from { translate: 0 0; } to { translate: 5vw 0; } }
         .drift   { animation: driftX linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
         .drift-l { animation: driftL linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
         .drift-r { animation: driftR linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .fx-aurora i, .mq-track { animation: none; }
+        .fx-aurora i, .mq-track, .fx-shapes i { animation: none; }
         .slam i { transform: none; animation: none !important; }
         .sp-tile { transition: none; }
       }

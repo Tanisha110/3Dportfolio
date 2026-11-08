@@ -1,6 +1,17 @@
 "use client";
 
+/* ====================================================================
+   HOME  —  src/app/page.js
+   Needs: components/World.js, components/fix.js, components/Hud.js
+
+   One fixed 3D world (World.js) with your content scrolling over it:
+     Act 1  HOME       planet inside a ring of glass screens
+     Act 2  INTERFACE  the world backs off; terminal + project index + contact
+     Act 3  NAVIGATE   the world swings back; orbit icons (links on phones)
+   ==================================================================== */
+
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import pkalast from "../../public/background/pkalast.png";
@@ -23,14 +34,14 @@ import {
 import {
   Aurora,
   FxStyles,
-  GlassShapes,
   GridLines,
-  Index,
-  Marquee,
+  Marks,
   Panel,
   Progress,
   Slam,
+  Swatches,
 } from "./components/fix";
+import { World, WorldStyles, SectionHead, useWorld } from "./components/world";
 
 const Starsbg = dynamic(() => import("./components/Starsbg"), { ssr: false });
 const RenderModel = dynamic(() => import("./components/RenderModel"), { ssr: false });
@@ -58,7 +69,6 @@ const PROFILE = {
   bio: "B.Tech Electrical Engineering student at IIT Jodhpur. I build real-time ML systems, full-stack dashboards and blockchain integrations, and I lead digital design for the campus fests. This summer I interned at BNY on blockchain funds-control engineering.",
 };
 
-// Change these if your routes are named differently
 const ROUTES = {
   about: "/about",
   projects: "/projects",
@@ -72,7 +82,6 @@ const SKILLS = {
   concepts: ["DSA", "OOP", "REST API design"],
 };
 
-// Phrases the hero types out after "I build ..."
 const TYPED_PHRASES = [
   "real-time ML systems",
   "full-stack dashboards",
@@ -80,9 +89,18 @@ const TYPED_PHRASES = [
   "interfaces people enjoy",
 ];
 
-const ACTS = ["HOME", "TERMINAL", "NAVIGATE"];
+const ACTS = ["HOME", "INTERFACE", "NAVIGATE"];
 
-// The little "target lock" card beside the planet
+// Link tiles shown ONLY on small screens, where the orbit icons are hidden
+const MOBILE_LINKS = [
+  { title: "About", href: ROUTES.about },
+  { title: "Projects", href: ROUTES.projects },
+  { title: "Resume", href: PROFILE.resume, external: true },
+  { title: "GitHub", href: PROFILE.github, external: true },
+  { title: "LinkedIn", href: PROFILE.linkedin, external: true },
+  { title: "Contact", href: `mailto:${PROFILE.email}` },
+];
+
 const TARGETS = {
   uranus: {
     name: "URANUS",
@@ -90,7 +108,6 @@ const TARGETS = {
       ["CLASS", "ICE GIANT"],
       ["TILT", "97.8°"],
       ["ORBIT", "84 YR"],
-      ["DAY", "17H 14M"],
     ],
   },
   astronaut: {
@@ -99,7 +116,6 @@ const TARGETS = {
       ["MODE", "EVA"],
       ["SUIT", "NOMINAL"],
       ["COMMS", "OPEN"],
-      ["GRAVITY", "0 G"],
     ],
   },
 };
@@ -316,12 +332,12 @@ function runCommand(raw, ctx) {
       );
 
     case "projects":
-      if (!Array.isArray(projectsData) || projectsData.length === 0) {
+      if (PROJECTS.length === 0) {
         return <div className="text-slate-400">No projects found.</div>;
       }
       return (
         <div className="space-y-3">
-          {projectsData.map((p, i) => {
+          {PROJECTS.map((p, i) => {
             const title = p.title || p.name || `project-${i + 1}`;
             const desc = p.description || p.desc || p.summary || "";
             const link = p.link || p.url || p.github || p.demo;
@@ -430,8 +446,54 @@ function runCommand(raw, ctx) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  The ring of glass screens around the planet                        */
+/*  ang: angle round the ring (0 = straight behind the planet).        */
+/*  Visible at the top of the page: the ones nearest the middle.       */
+/*  The rest swing into view as you scroll.                            */
+/* ------------------------------------------------------------------ */
+// Your ./data projects win. Until that list has entries, the two projects from your resume are used.
+const RESUME_PROJECTS = [
+  {
+    title: "Real-Time Ultrasound Guidance System",
+    description:
+      "Refactored a legacy PyTorch UI into a multi-threaded pipeline: ~5 to ~28 FPS on mid-range i5 CPUs and ~40% lower per-frame latency.",
+  },
+  {
+    title: "AI Overstock Liquidation Dashboard",
+    description:
+      "React + Flask + MongoDB dashboard for 42K+ SKUs across 10+ stores; LightGBM / CatBoost forecasts (RMSLE 0.40 on 1.8M+ sales records) and KMeans-based discount targeting.",
+  },
+];
+const PROJECTS =
+  Array.isArray(projectsData) && projectsData.length > 0 ? projectsData : RESUME_PROJECTS;
+const projectTitle = (i) =>
+  (PROJECTS[i] && (PROJECTS[i].title || PROJECTS[i].name)) ||
+  `Project ${String(i + 1).padStart(2, "0")}`;
+
+const tile = (key, ang, label, title, sub, extra = {}) => ({
+  key,
+  ang,
+  label,
+  body: (
+    <>
+      <div className="ch-title">{title}</div>
+      {sub && <div className="ch-name">{sub}</div>}
+    </>
+  ),
+  ...extra,
+});
+
+const WORLD_ITEMS = [
+  tile("intern", -30, "01 / Intern", "BNY", "Blockchain · May–Jul 2026", { cmd: "experience", y: -12 }),
+  tile("p1", 30, "02 / Project", projectTitle(0), "Open in terminal", { cmd: "projects", y: 14, tone: "indigo" }),
+  tile("study", -90, "03 / Study", "IIT Jodhpur", "B.Tech EE · CGPA 7.20", { cmd: "education", y: 24, rm: 1.08 }),
+  tile("p2", 90, "04 / Project", projectTitle(1), "Open in terminal", { cmd: "projects", y: -24, rm: 1.08, tone: "indigo" }),
+  tile("stack", -150, "05 / Stack", "React · Flask · Solidity", "Python · Java · C++", { cmd: "skills" }),
+  tile("contact", 150, "06 / Contact", PROFILE.email, "Say hello", { cmd: "contact", tone: "indigo" }),
+];
+
+/* ------------------------------------------------------------------ */
 /*  Terminal – boots only once it scrolls into view (`start`)          */
-/*  The frame, border and glow now come from <Panel> around it.        */
 /* ------------------------------------------------------------------ */
 function Terminal({ externalCommand, onScene, start }) {
   const router = useRouter();
@@ -445,8 +507,8 @@ function Terminal({ externalCommand, onScene, start }) {
   const inputRef = useRef(null);
   const idRef = useRef(0);
   const mountedAt = useRef(Date.now());
-  const [hint, setHint] = useState(false); // "your turn" prompt after the demo
-  const [engaged, setEngaged] = useState(false); // visitor ran a command themselves
+  const [hint, setHint] = useState(false);
+  const [engaged, setEngaged] = useState(false);
   const touched = useRef(false);
   const demoActive = useRef(false);
 
@@ -621,12 +683,8 @@ function Terminal({ externalCommand, onScene, start }) {
 
         {booted && (
           <>
-            <div className="mt-4 text-2xl font-bold tracking-wide text-white sm:text-3xl">
-              {PROFILE.name}
-            </div>
-            <div className="text-slate-300">{PROFILE.role}</div>
-            <div className="mb-4 mt-1 text-slate-400">
-              Type <span className="text-sky-300">help</span> or tap a command below.
+            <div className="mb-4 mt-4 text-slate-400">
+              Type <span className="text-sky-300">help</span>, tap a shortcut, or click any tile.
             </div>
 
             {entries.map((e) => (
@@ -694,52 +752,83 @@ function Terminal({ externalCommand, onScene, start }) {
 
 /* ------------------------------------------------------------------ */
 /*  Page                                                               */
+/*                                                                     */
+/*  The whole page is one fixed 3D world (World.js) with your content  */
+/*  scrolling over it. Scrolling moves the camera:                     */
+/*    Act 1  HOME       planet in the middle of a ring of glass screens */
+/*    Act 2  INTERFACE  the world backs off so the bento can take over  */
+/*    Act 3  NAVIGATE   the world swings back, orbit icons around it    */
 /* ------------------------------------------------------------------ */
 export default function Home() {
   const [scene, setScene] = useState("uranus");
   const [externalCommand, setExternalCommand] = useState(null);
   const [termStart, setTermStart] = useState(false);
   const startedRef = useRef(false);
+  const { ref: worldRef, onProgress: worldProgress } = useWorld();
 
-  const onProgress = useCallback(({ p01 }) => {
-    if (!startedRef.current && p01 > 0.15) {
-      startedRef.current = true;
-      setTermStart(true);
-    }
-  }, []);
+  const onProgress = useCallback(
+    (p) => {
+      worldProgress(p);
+      if (!startedRef.current && p.p01 > 0.15) {
+        startedRef.current = true;
+        setTermStart(true);
+      }
+    },
+    [worldProgress]
+  );
 
   const { ready, onDone, mainRef, actRefs, jump } = useStage({ onProgress });
 
-  const sendCommand = (cmd) => setExternalCommand({ cmd, t: Date.now() });
-
-  const knowMore = () => {
-    jump(1);
-    setTimeout(() => sendCommand("about"), 1100);
-  };
-  const hireMe = () => {
-    jump(1);
-    setTimeout(() => sendCommand("contact"), 1100);
-  };
+  const sendCommand = useCallback((cmd) => setExternalCommand({ cmd, t: Date.now() }), []);
+  // scroll to the terminal, then run a command in it
+  const goTerminal = useCallback(
+    (cmd) => {
+      jump(1);
+      setTimeout(() => sendCommand(cmd), 1100);
+    },
+    [jump, sendCommand]
+  );
 
   const target = TARGETS[scene];
+  const projects = PROJECTS;
 
   return (
     <>
       <HudStyles />
       <FxStyles />
+      <WorldStyles />
       <style>{`
         .term-body { scrollbar-width: thin; scrollbar-color: rgba(125,211,252,0.3) transparent; }
         .term-body::-webkit-scrollbar { width: 6px; }
         .term-body::-webkit-scrollbar-thumb { background: rgba(125,211,252,0.3); border-radius: 999px; }
-
-        .nav-orbit { pointer-events: none; }
-        main[data-act="2"] .nav-orbit { pointer-events: auto; }
 
         @keyframes termPulse {
           0%, 100% { box-shadow: 0 0 0 0 rgba(125,211,252,0); }
           50%      { box-shadow: 0 0 0 4px rgba(125,211,252,0.25); }
         }
         .term-pulse { animation: termPulse 1.6s ease-in-out infinite; }
+
+        /* orbit icons only take clicks in the last act */
+        .nav-orbit { pointer-events: none; }
+        main[data-act="2"] .nav-orbit { pointer-events: auto; }
+
+        /* project index rows: a soft glass highlight with a cyan edge */
+        .proj-row {
+          display: flex; align-items: center; gap: 14px; width: 100%;
+          padding: 11px 10px; border-radius: 10px; text-align: left; color: #cbd5e1;
+          font: 0.8rem ui-monospace, SFMono-Regular, Menlo, monospace;
+          box-shadow: inset 2px 0 0 transparent;
+          transition: background .25s, color .25s, box-shadow .25s;
+        }
+        .proj-row > span:first-child { color: #7dd3fc; }
+        .proj-row > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .proj-row:hover { background: rgba(125,211,252,0.09); color: #fff; box-shadow: inset 2px 0 0 #7dd3fc; }
+
+        /* soft dark wash so hero text stays readable over the glass screens */
+        .hero-wash {
+          position: absolute; inset: auto 0 0 0; height: 46vh; pointer-events: none;
+          background: linear-gradient(180deg, transparent, rgba(0, 8, 20, 0.55) 70%);
+        }
       `}</style>
 
       <ReadyContext.Provider value={ready}>
@@ -749,7 +838,7 @@ export default function Home() {
         <main
           ref={mainRef}
           data-act="0"
-          style={{ overflowX: "clip", "--y3": "13vh", "--s3": 0.67 }}
+          style={{ overflowX: "clip" }}
           className={`relative flex min-h-[100svh] flex-col items-center justify-between ${
             ready ? "page-ready" : ""
           }`}
@@ -759,7 +848,7 @@ export default function Home() {
 
           <Aurora />
           <GridLines />
-          <GlassShapes />
+          <Marks />
           <Backdrop image={pkalast}>
             <ClientOnly>
               <Starsbg />
@@ -773,101 +862,109 @@ export default function Home() {
             </div>
           </div>
 
-          {/* =================== PLANET STAGE (fixed, travels) =================== */}
-          <div className="planet-stage">
-            <div className="parallax-near relative h-full w-full">
-              <div className="orbit-scene">
-                <div className="orbit-ring" />
-              </div>
-
+          {/* =========================== THE WORLD ===========================
+              fixed behind everything. Headline, platform, ring of screens and
+              the planet all live in here and react to scroll + mouse. */}
+          <World
+            worldRef={worldRef}
+            items={WORLD_ITEMS}
+            onPick={(i, it) => it.cmd && goTerminal(it.cmd)}
+            vars={{ "--rb": 0.4, "--d-sy": "56%", "--d-sh": "62vh", "--d-cy": "46%" }}
+            type={
+              <>
+                <div className="world-kicker">Tanisha Sonkar · Software developer</div>
+                <h1 className="giant special-gothic">
+                  <span className="sr-only">Portfolio of Tanisha Sonkar</span>
+                  <Slam text="PORTFOLIO" trigger="ready" delay={250} />
+                </h1>
+              </>
+            }
+            subject={
               <div className="relative flex h-full w-full items-center justify-center">
                 <ClientOnly>
                   <RenderModel key={scene}>
                     {scene === "uranus" ? <Uranus /> : <Astronaut />}
                   </RenderModel>
                 </ClientOnly>
-              </div>
 
-              {/* Orbit icons only appear in the final act, when there is room for them */}
-              <div className="nav-orbit fx-in-2 absolute left-1/2 top-1/2 z-40 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-                <Navigation />
+                {/* Floating orbit icons: appear in the final act, when there is room for them */}
+                <div className="nav-orbit fx-in-2 absolute left-1/2 top-1/2 z-40 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
+                  <Navigation />
+                </div>
               </div>
-            </div>
-          </div>
+            }
+          />
 
           {/* ============================ ACT 1: HOME ============================ */}
-          {/* This section has NO z-index on purpose: the title (z-4) sits BEHIND the planet
-              (stage z-5) while the glass card and the side cards (z-10) stay in front. */}
           <section
             ref={actRefs[0]}
-            className="pointer-events-none relative flex min-h-[100svh] w-full items-center py-28"
+            className="pointer-events-none relative z-10 flex min-h-[100svh] w-full items-end px-[var(--m)] pb-[12vh] lg:pb-[11vh]"
           >
-            <div className="mx-auto w-full max-w-[1400px] px-[var(--m)]">
-              <div className="lg:w-[54%]">
-                <h1 className="relative z-[4] special-gothic uppercase leading-[0.84] tracking-[-0.02em] text-white text-[17vw] sm:text-[12vw] lg:text-[7.5vw]">
-                  <span className="sr-only">Portfolio</span>
-                  <span className="drift-l block">
-                    <Slam text="PORT" trigger="ready" delay={250} />
-                  </span>
-                  <span className="drift-r block">
-                    <Slam text="FOLIO" trigger="ready" delay={450} className="outline" />
-                  </span>
-                </h1>
+            <div className="hero-wash" />
 
-                <div className="reveal relative z-10 mt-8 max-w-[34rem]" style={{ "--i": 1 }}>
-                  <Panel title="00 / Launch" className="pointer-events-auto">
-                    <PromptLine cmd="./portfolio --launch" />
-                    <p className="mt-4 font-mono text-lg text-slate-100 sm:text-xl">
-                      I build <Typewriter phrases={TYPED_PHRASES} />
-                    </p>
-                    <p className="mt-3 font-serif text-base leading-relaxed text-slate-300/90 sm:text-lg">
-                      {PROFILE.intro}
-                    </p>
-                    <div className="mt-6 flex flex-wrap items-center gap-4">
-                      <button type="button" onClick={knowMore} className="fx-btn fx-btn-purple">
-                        Know More
-                      </button>
-                      <button type="button" onClick={hireMe} className="fx-btn fx-btn-white">
-                        Hire Me
-                      </button>
+            <div className="relative grid w-full items-end gap-8 lg:grid-cols-[minmax(24rem,1fr)_auto_1fr]">
+              {/* left: who + what */}
+              <div className="max-w-md">
+                <div className="reveal pointer-events-auto" style={{ "--i": 0 }}>
+                  <PromptLine cmd="./portfolio --launch" className="!tracking-[0.05em]" />
+                </div>
+                <p className="reveal mt-4 font-mono text-lg text-slate-200 sm:text-xl" style={{ "--i": 1 }}>
+                  I build <Typewriter phrases={TYPED_PHRASES} />
+                </p>
+                <p
+                  className="reveal mt-4 font-serif text-sm leading-relaxed text-slate-300/85 sm:text-base"
+                  style={{ "--i": 2 }}
+                >
+                  {PROFILE.intro}
+                </p>
+                <div className="fx-tools reveal mt-5" style={{ "--i": 3 }}>
+                  <span>Figma</span>
+                  <span>Illustrator</span>
+                  <span>DaVinci</span>
+                  <Swatches />
+                </div>
+              </div>
+
+              {/* centre: the two actions */}
+              <div
+                className="reveal pointer-events-auto flex flex-wrap items-center justify-start gap-4 lg:justify-center"
+                style={{ "--i": 3 }}
+              >
+                <button type="button" onClick={() => goTerminal("about")} className="fx-btn fx-btn-primary">
+                  Know More
+                </button>
+                <button type="button" onClick={() => goTerminal("contact")} className="fx-btn fx-btn-soft">
+                  Hire Me
+                </button>
+              </div>
+
+              {/* right: what you are looking at, and the scene switch */}
+              <div className="fx-out-4 pointer-events-none hidden justify-end lg:flex">
+                <div className="w-[230px]">
+                  <Panel title="01 / TARGET" className="pointer-events-auto">
+                    <div className="special-gothic text-xl text-white">{target.name}</div>
+                    <div className="mt-2 space-y-0.5 font-mono text-[0.65rem] tracking-[0.18em]">
+                      {target.rows.map(([k, v]) => (
+                        <div key={k} className="flex justify-between">
+                          <span className="text-slate-400">{k}</span>
+                          <span className="text-sky-200">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="fx-seg mt-4 self-start">
+                      {["uranus", "astronaut"].map((s) => (
+                        <button key={s} type="button" data-on={String(scene === s)} onClick={() => setScene(s)}>
+                          {s}
+                        </button>
+                      ))}
                     </div>
                   </Panel>
                 </div>
               </div>
             </div>
 
-            {/* Right-hand glass cards */}
-            <div className="fx-out-4 pointer-events-none absolute bottom-[10vh] right-[var(--m)] z-10 hidden w-[240px] flex-col gap-3 lg:flex">
-              <Panel title="01 / Now" tone="indigo" className="pointer-events-auto">
-                <div className="special-gothic text-lg uppercase text-white">BNY</div>
-                <div className="mt-1 text-sm text-slate-300">Blockchain engineering intern</div>
-                <div className="mt-2 font-mono text-[0.62rem] tracking-[0.16em] text-slate-400">
-                  MAY – JUL 2026
-                </div>
-              </Panel>
-
-              <Panel title="02 / Target" className="pointer-events-auto">
-                <div className="special-gothic text-xl text-white">{target.name}</div>
-                <div className="mt-2 space-y-0.5 font-mono text-[0.65rem] tracking-[0.18em]">
-                  {target.rows.slice(0, 3).map(([k, v]) => (
-                    <div key={k} className="flex justify-between">
-                      <span className="text-slate-400">{k}</span>
-                      <span className="text-sky-200">{v}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="fx-seg mt-4 self-start">
-                  {["uranus", "astronaut"].map((sc) => (
-                    <button key={sc} type="button" data-on={String(scene === sc)} onClick={() => setScene(sc)}>
-                      {sc}
-                    </button>
-                  ))}
-                </div>
-              </Panel>
-            </div>
-
             {/* Scroll cue */}
-            <div className="fx-out-4 pointer-events-none absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
+            <div className="fx-out-4 pointer-events-none absolute bottom-5 left-1/2 hidden -translate-x-1/2 lg:block">
               <button
                 type="button"
                 onClick={() => jump(1)}
@@ -880,35 +977,24 @@ export default function Home() {
             </div>
           </section>
 
-          {/* ======================= TAPE (scroll-driven) ======================= */}
-          <div className="pointer-events-none relative z-20 w-full py-12">
-            <Marquee variant="outline" reverse items={["Embedded", "DSP", "Computer vision", "Machine learning"]} />
-            <Marquee items={["Web dev", "App dev", "Interfaces", "3D", "Signals"]} />
-          </div>
-
-          {/* ========================== ACT 2: TERMINAL (bento) ========================== */}
+          {/* ================== ACT 2: INTERFACE (12-col bento) ================== */}
           <section
             ref={actRefs[1]}
             className="pointer-events-none relative z-10 flex min-h-[100svh] w-full items-center justify-center px-[var(--m)] py-24"
           >
-            <div className="w-full max-w-[1280px]">
-              <div className="reveal pointer-events-auto relative" style={{ "--i": 0 }}>
-                <Index n="02" />
-                <div className="fx-rule">
-                  <span>[02] Interface</span>
-                  <span>Terminal / Bento</span>
-                </div>
-                <h2 className="special-gothic mt-6 uppercase leading-[0.9] tracking-[-0.01em] text-white text-[10vw] sm:text-[6.5vw] lg:text-[3.4vw]">
-                  <Slam text="Talk to the" />
-                  <Slam text="terminal" className="outline" delay={150} />
-                </h2>
-                <p className="mt-6 max-w-md text-slate-300 sm:text-lg">
-                  Everything about me lives behind a command. Type one, or tap a shortcut.
-                </p>
-              </div>
+            <div className="mx-auto w-full max-w-[1280px]">
+              <SectionHead
+                n="02"
+                label="Interface"
+                aside="Terminal / Index / Status"
+                lines={["Talk to the", "terminal"]}
+              >
+                Everything lives behind a command. Type one, tap a shortcut, or click any tile.
+              </SectionHead>
 
-              <div className="mt-10 grid gap-4 md:grid-cols-2 lg:auto-rows-[168px] lg:grid-cols-5">
-                <Tilt className="reveal pointer-events-auto h-full md:col-span-2 lg:col-span-3 lg:row-span-3" max={3}>
+              <div className="mt-10 grid gap-4 lg:auto-rows-[168px] lg:grid-cols-12">
+                {/* TERMINAL: the hero of the bento */}
+                <Tilt className="reveal pointer-events-auto h-full lg:col-span-7 lg:row-span-3" max={3}>
                   <Panel pad={false} className="h-full">
                     <Terminal
                       externalCommand={externalCommand}
@@ -918,46 +1004,40 @@ export default function Home() {
                   </Panel>
                 </Tilt>
 
-                <div className="reveal bento-item pointer-events-auto md:col-span-2 lg:col-span-2" style={{ "--i": 1 }}>
-                  <div className="sp-tile">
-                    <Panel title="01 / Education" className="h-full">
-                      <div className="special-gothic text-lg uppercase text-white">IIT Jodhpur</div>
-                      <div className="mt-1 text-sm text-slate-300">B.Tech, Electrical Engineering</div>
-                      <div className="mt-2 font-mono text-[0.65rem] tracking-[0.18em] text-slate-400">
-                        AUG 2023 – PRESENT · CGPA 7.20
-                      </div>
+                {/* PROJECT INDEX */}
+                <div className="reveal bento-item pointer-events-auto lg:col-span-5 lg:row-span-2" style={{ "--i": 1 }}>
+                  <div className="sp-tile rise">
+                    <Panel title="02 / Projects" className="h-full">
+                      {projects.length === 0 ? (
+                        <div className="font-mono text-sm text-slate-400">No projects yet.</div>
+                      ) : (
+                        <ol className="divide-y divide-white/10">
+                          {projects.slice(0, 4).map((p, i) => (
+                            <li key={i}>
+                              <button
+                                type="button"
+                                className="proj-row"
+                                onClick={() => sendCommand("projects")}
+                              >
+                                <span>{String(i + 1).padStart(2, "0")}</span>
+                                <span>{p.title || p.name || `project-${i + 1}`}</span>
+                                <span>↗</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                      <Link className="fx-chip mt-4 self-start" href={ROUTES.projects}>
+                        Full gallery →
+                      </Link>
                     </Panel>
                   </div>
                 </div>
 
-                <div className="reveal bento-item pointer-events-auto" style={{ "--i": 2 }}>
-                  <div className="sp-tile">
-                    <Panel title="02 / Intern" tone="indigo" className="h-full">
-                      <div className="special-gothic text-lg uppercase text-white">BNY</div>
-                      <div className="mt-1 text-sm text-slate-300">Blockchain engineering</div>
-                      <div className="mt-2 font-mono text-[0.62rem] tracking-[0.16em] text-slate-400">
-                        MAY – JUL 2026
-                      </div>
-                    </Panel>
-                  </div>
-                </div>
-
-                <div className="reveal bento-item pointer-events-auto" style={{ "--i": 3 }}>
-                  <div className="sp-tile">
-                    <Panel title="03 / Status" className="h-full">
-                      <div className="flex items-center gap-2 text-sm text-slate-200">
-                        <span className="fx-dot" /> Open to work
-                      </div>
-                      <div className="mt-2 font-mono text-[0.62rem] tracking-[0.16em] text-slate-400">
-                        SOFTWARE · ML · BLOCKCHAIN
-                      </div>
-                    </Panel>
-                  </div>
-                </div>
-
-                <div className="reveal bento-item pointer-events-auto md:col-span-2 lg:col-span-2" style={{ "--i": 4 }}>
-                  <div className="sp-tile">
-                    <Panel title="04 / Say hello" tone="indigo" className="h-full">
+                {/* CONTACT */}
+                <div className="reveal bento-item pointer-events-auto lg:col-span-5" style={{ "--i": 2 }}>
+                  <div className="sp-tile rise">
+                    <Panel title="03 / Say hello" tone="indigo" className="h-full">
                       <a
                         href={`mailto:${PROFILE.email}`}
                         className="break-all text-sm text-sky-200 transition hover:text-white"
@@ -982,7 +1062,7 @@ export default function Home() {
 
               <p
                 className="reveal pointer-events-auto mt-6 font-mono text-xs text-slate-500"
-                style={{ "--i": 5 }}
+                style={{ "--i": 6 }}
               >
                 ↑ ↓ history · tab to complete · ctrl + L to clear
               </p>
@@ -992,49 +1072,38 @@ export default function Home() {
           {/* ========================== ACT 3: NAVIGATE ========================== */}
           <section
             ref={actRefs[2]}
-            className="pointer-events-none relative z-10 flex min-h-[100svh] w-full flex-col items-center px-[var(--m)] pb-24 pt-28"
+            className="pointer-events-none relative z-10 flex min-h-[100svh] w-full flex-col items-center px-[var(--m)] pb-16 pt-28"
           >
-            <div className="reveal pointer-events-auto relative w-full max-w-[1280px]" style={{ "--i": 0 }}>
-              <Index n="03" />
-              <div className="fx-rule">
-                <span>[03] Navigate</span>
-                <span>Choose an orbit</span>
-              </div>
-              <h2 className="special-gothic mt-6 uppercase leading-[0.9] tracking-[-0.01em] text-white text-[10vw] sm:text-[6.5vw] lg:text-[3.4vw]">
-                <Slam text="Pick a" />
-                <Slam text="direction" className="outline" delay={150} />
-              </h2>
-              <p className="mt-6 max-w-sm text-slate-300 sm:text-lg">
+            <div className="mx-auto w-full max-w-[1280px]">
+              <SectionHead
+                n="03"
+                label="Navigate"
+                aside="Choose an orbit"
+                lines={["Pick a", "direction"]}
+              >
                 Each orbiting icon is a way around the site. Hover to see where it goes.
-              </p>
+              </SectionHead>
+
+              {/* Phones and tablets: the orbit icons are desktop-sized, so give small screens plain links */}
+              <div
+                className="reveal pointer-events-auto mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:hidden"
+                style={{ "--i": 1 }}
+              >
+                {MOBILE_LINKS.map((l) =>
+                  l.external ? (
+                    <a key={l.title} href={l.href} target="_blank" rel="noreferrer" className="fx-link">
+                      {l.title}
+                    </a>
+                  ) : (
+                    <Link key={l.title} href={l.href} className="fx-link">
+                      {l.title}
+                    </Link>
+                  )
+                )}
+              </div>
             </div>
 
-            {/* phones and tablets: the orbit icons are desktop-only, so show plain links */}
-            <div
-              className="reveal pointer-events-auto mt-10 grid w-full max-w-[1280px] grid-cols-2 gap-3 sm:grid-cols-3 lg:hidden"
-              style={{ "--i": 1 }}
-            >
-              {[
-                ["About", "/about", false],
-                ["Projects", "/projects", false],
-                ["Resume", PROFILE.resume, true],
-                ["GitHub", PROFILE.github, true],
-                ["LinkedIn", PROFILE.linkedin, true],
-                ["Contact", `mailto:${PROFILE.email}`, false],
-              ].map(([label, href, ext]) => (
-                <a
-                  key={label}
-                  href={href}
-                  className="fx-link"
-                  {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}
-                >
-                  {label}
-                  <span aria-hidden="true">↗</span>
-                </a>
-              ))}
-            </div>
-
-            <div className="reveal pointer-events-auto mt-12 lg:mt-auto" style={{ "--i": 2 }}>
+            <div className="reveal pointer-events-auto mt-auto pt-14" style={{ "--i": 2 }}>
               <button type="button" onClick={() => jump(0)} className="fx-btn fx-btn-ghost">
                 ↑ Back to top
               </button>

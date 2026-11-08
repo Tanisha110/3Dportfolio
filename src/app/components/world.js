@@ -7,13 +7,13 @@
    WHAT IT DRAWS (all fixed behind your content, driven by scroll)
      1. giant gradient headline (behind everything)
      2. glowing platform rings on the floor
-     3. a RING of floating glass panels around the centre
+     3. a RING of floating glass screens around the centre
      4. your 3D model standing in the middle (passed in as `subject`)
 
    SCROLL CHOREOGRAPHY (--a / --b come from useStage via useWorld)
      act 1 -> 2   the ring drifts back and fades, the headline lifts away
      act 2 -> 3   the ring swings round and comes back
-     --j          optional extra spin while a "journey" section is pinned
+     --j          extra spin while a "journey" section is pinned
 
    Render <WorldStyles /> after <FxStyles /> on every page.
    ==================================================================== */
@@ -112,7 +112,7 @@ export function useJourney(worldRef, sectionRef, count) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  One header for every act: thin hairline + label + headline         */
+/*  One header for every act: brutalist rule + label + slam headline   */
 /* ------------------------------------------------------------------ */
 export function SectionHead({ n, label, aside, lines, children }) {
   return (
@@ -123,9 +123,9 @@ export function SectionHead({ n, label, aside, lines, children }) {
         </span>
         <span>{aside}</span>
       </div>
-      <h2 className="special-gothic mt-6 uppercase leading-[0.9] tracking-[-0.01em] text-white text-[11vw] sm:text-[8vw] lg:text-[5.2vw]">
+      <h2 className="special-gothic mt-6 uppercase leading-[0.9] tracking-[-0.01em] text-white text-[10vw] sm:text-[6.5vw] lg:text-[3.6vw]">
         {lines.map((l, i) => (
-          <Slam key={l} text={l} className={i ? "accent" : ""} delay={i * 150} />
+          <Slam key={l} text={l} className={i ? "outline" : ""} delay={i * 150} />
         ))}
       </h2>
       {children && <p className="mt-5 max-w-md text-slate-300 sm:text-lg">{children}</p>}
@@ -136,13 +136,13 @@ export function SectionHead({ n, label, aside, lines, children }) {
 /* ------------------------------------------------------------------ */
 /*  <World />                                                          */
 /*    type     JSX for the giant headline                              */
-/*    items    [{ key, label, body, ang, rm, y, tone, orbit }]         */
+/*    items    [{ key, label, body, ang, rm, y, tone }]                */
 /*               ang  angle round the ring in degrees (0 = straight    */
 /*                    behind the model, + goes left, - goes right)     */
 /*               rm   radius multiplier (1 = ring, 1.3 = further back) */
 /*               y    vertical offset in px                            */
 /*    onPick   (index, item) => void                                   */
-/*    active   index of the highlighted panel (journey), or -1         */
+/*    active   index of the highlighted screen (journey), or -1        */
 /*    subject  JSX placed in the centre (3D model + orbit icons)       */
 /*    vars     per-page tuning, see CSS defaults below                 */
 /* ------------------------------------------------------------------ */
@@ -152,7 +152,6 @@ export function World({ worldRef, type, items, onPick, active = -1, subject, var
       {type && <div className="world-type">{type}</div>}
 
       <div className="floor" aria-hidden="true">
-        <i />
         <i />
         <i />
         <i />
@@ -174,8 +173,8 @@ export function World({ worldRef, type, items, onPick, active = -1, subject, var
               >
                 <div className="ch-bob">
                   <div
-                    className={`ch-card ${it.tone === "indigo" ? "ch-indigo" : ""}`}
-                    data-active={active === i}
+                    className={`ch-card ${it.tone === "indigo" ? "ch-indigo" : ""} ${it.fadeb ? "ch-fadeb" : ""}`}
+                    data-active={String(active === i)}
                     role="button"
                     tabIndex={0}
                     aria-label={it.label}
@@ -189,6 +188,10 @@ export function World({ worldRef, type, items, onPick, active = -1, subject, var
                   >
                     <div className="ch-label">{it.label}</div>
                     <div className="ch-body">{it.body}</div>
+                    <div className="ch-art" aria-hidden="true">
+                      <i />
+                      <i />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -209,10 +212,13 @@ export function WorldStyles() {
       .world {
         position: fixed; inset: 0; z-index: 3; pointer-events: none;
         --R: clamp(300px, 41vw, 640px);        /* ring radius */
-        --cw: clamp(150px, 17vw, 268px);       /* panel width */
-        --chh: clamp(104px, 11.6vw, 180px);    /* panel height */
-        --cy: 45%;                              /* ring centre height */
+        --cw: clamp(150px, 17vw, 268px);       /* screen width */
+        --chh: clamp(104px, 11.6vw, 180px);    /* screen height */
+        --cy: var(--d-cy, 45%);                 /* ring centre height (page can set --d-cy) */
         --floor: 63vh;                          /* platform centre height */
+        --sw: min(44vw, 620px);                 /* model box width  (smaller box = smaller model) */
+        --sh: var(--d-sh, 80vh);                /* model box height (page can set --d-sh) */
+        --sy: var(--d-sy, 46%);                 /* model centre height (page can set --d-sy) */
         --spin0: 0deg;   /* ring rotation at the top of the page          */
         --sa: -35deg;    /* extra spin act 1 -> 2                         */
         --sb: -120deg;   /* extra spin act 2 -> 3                         */
@@ -221,29 +227,35 @@ export function WorldStyles() {
         --zb: 380px;     /* camera push act 2 -> 3                        */
         --rb: 0.78;      /* how much of the ring comes back in act 3 (0-1) */
       }
+      /* tablets and phones: a smaller, higher world so the text below stays clear of it */
       @media (max-width: 1023px) {
-        .world { --R: 270px; --cw: 142px; --chh: 100px; --cy: 40%; --floor: 56vh; }
+        .world { --R: 215px; --cw: 124px; --chh: 90px; --cy: 31%; --floor: 44vh; --sw: 86vw; --sh: 46vh; --sy: var(--m-sy, 32%); }
+      }
+      @media (max-width: 480px) {
+        .world { --R: 176px; --cw: 108px; --chh: 80px; }
       }
 
       /* ---------- giant headline (sits behind the ring) ---------- */
       .world-type {
-        position: absolute; left: 0; right: 0; top: 11vh; padding: 0 3vw; text-align: center;
+        position: absolute; left: 0; right: 0; top: max(11vh, 6.5rem); padding: 0 var(--m); text-align: center;
         transform: translateY(calc(var(--a, 0) * -16vh)) scale(calc(1 + var(--a, 0) * 0.12));
         opacity: calc(1 - var(--a, 0) * 1.7);
         will-change: transform, opacity;
       }
+      @media (max-width: 1023px) { .world-type { top: max(9vh, 6rem); } }
       .world-kicker {
-        margin-bottom: 1.2vh; font: 500 clamp(0.72rem, 1.5vw, 1.25rem) var(--mono);
-        letter-spacing: 0.55em; text-transform: uppercase; color: rgba(224,231,255,0.85);
+        margin-bottom: 1.2vh; font: 500 clamp(0.62rem, 1.4vw, 1.1rem) var(--mono);
+        letter-spacing: 0.5em; text-transform: uppercase; color: rgba(224,242,254,0.85);
       }
       .giant {
-        font-size: clamp(3.2rem, 15.5vw, 17rem); line-height: 0.86; letter-spacing: -0.025em;
-        text-transform: uppercase;
+        /* 9 letters must fit inside the page margins: 11.5vw is the widest that does */
+        font-size: clamp(2.4rem, 11.5vw, 14rem); line-height: 0.86; letter-spacing: -0.025em;
+        text-transform: uppercase; white-space: nowrap;
         -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 98%);
         mask-image: linear-gradient(180deg, #000 50%, transparent 98%);
       }
-      .giant .slam i, .grad {
-        background: linear-gradient(180deg, #f1edff 0%, #a78bfa 46%, rgba(99,102,241,0.28) 100%);
+      .giant .slam i {
+        background: linear-gradient(180deg, #f0f9ff 0%, #7dd3fc 46%, rgba(129,140,248,0.3) 100%);
         -webkit-background-clip: text; background-clip: text; color: transparent;
       }
 
@@ -257,22 +269,18 @@ export function WorldStyles() {
       .floor i { position: absolute; border-radius: 50%; }
       .floor i:nth-child(1) {
         inset: 0; border: 1px solid rgba(129,140,248,0.35);
-        background: radial-gradient(circle, rgba(99,102,241,0.22), transparent 68%);
+        background: radial-gradient(circle, rgba(129,140,248,0.2), transparent 68%);
       }
       .floor i:nth-child(2) {
-        inset: 13%; border: 2px solid rgba(196,181,253,0.95);
-        box-shadow: 0 0 36px 2px rgba(129,140,248,0.8), inset 0 0 40px rgba(129,140,248,0.6);
+        inset: 13%; border: 2px solid rgba(186,230,253,0.95);
+        box-shadow: 0 0 36px 2px rgba(125,211,252,0.65), inset 0 0 40px rgba(125,211,252,0.45);
       }
       .floor i:nth-child(3) {
         inset: 27%; border: 1px solid rgba(125,211,252,0.45);
-        background: radial-gradient(circle, rgba(125,211,252,0.18), transparent 70%);
+        background: radial-gradient(circle, rgba(125,211,252,0.16), transparent 70%);
       }
-      .floor i:nth-child(4) {
-        inset: 5%; border: 1px dashed rgba(165,180,252,0.45); animation: floorSpin 70s linear infinite;
-      }
-      @keyframes floorSpin { to { transform: rotate(360deg); } }
 
-      /* ---------- the ring of glass panels ---------- */
+      /* ---------- the ring of glass screens ---------- */
       .world-3d { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 50% 44%; }
       .ch-wrap { position: absolute; inset: 0; transform-style: preserve-3d; }
       .ch-cyl {
@@ -287,7 +295,7 @@ export function WorldStyles() {
         position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d;
         transform: rotateY(var(--ang)) translateZ(calc(var(--R) * var(--rm, 1) * -1)) translateY(var(--y, 0px));
       }
-      /* backface hidden = panels on the near side of the ring simply vanish */
+      /* backface hidden = screens on the near side of the ring simply vanish */
       .ch-bob {
         position: absolute; width: var(--cw); height: var(--chh);
         left: calc(var(--cw) / -2); top: calc(var(--chh) / -2);
@@ -301,22 +309,23 @@ export function WorldStyles() {
       /* glass without backdrop-filter (that breaks inside 3D): layered gradients instead */
       .ch-card {
         position: absolute; inset: 0; overflow: hidden; cursor: pointer; pointer-events: auto;
-        border-radius: 22px; padding: clamp(10px, 1.1vw, 16px); text-align: left;
+        border-radius: 16px; padding: clamp(10px, 1.1vw, 16px); text-align: left;
         background:
-          linear-gradient(135deg, rgba(167,139,250,0.3), rgba(99,102,241,0.12) 46%, rgba(56,189,248,0.16)),
-          rgba(14, 12, 48, 0.55);
+          linear-gradient(135deg, rgba(125,211,252,0.26), rgba(129,140,248,0.12) 46%, rgba(56,189,248,0.14)),
+          rgba(8, 16, 42, 0.58);
         box-shadow:
           inset 0 1px 0 rgba(255,255,255,0.35),
-          inset 0 0 0 1px rgba(196,181,253,0.28),
+          inset 0 0 0 1px rgba(186,230,253,0.3),
           inset 0 -30px 60px -40px rgba(125,211,252,0.35),
-          0 30px 80px -30px rgba(10,6,40,0.9),
-          0 0 40px -12px rgba(129,140,248,0.45);
+          0 30px 80px -30px rgba(4,8,30,0.9),
+          0 0 40px -12px rgba(125,211,252,0.35);
         transition: transform 0.45s cubic-bezier(.22,1,.36,1), box-shadow 0.45s;
       }
+      .ch-card.ch-fadeb { opacity: calc(1 - var(--b, 0) * 1.5); }
       .ch-card.ch-indigo {
         background:
-          linear-gradient(135deg, rgba(129,140,248,0.34), rgba(76,29,149,0.16) 46%, rgba(167,139,250,0.16)),
-          rgba(18, 10, 50, 0.6);
+          linear-gradient(135deg, rgba(129,140,248,0.34), rgba(67,56,202,0.16) 46%, rgba(125,211,252,0.12)),
+          rgba(14, 12, 48, 0.62);
       }
       /* fake curvature: dark edge on the left, cool light on the right, gloss on top */
       .ch-card::before {
@@ -332,53 +341,60 @@ export function WorldStyles() {
         box-shadow:
           inset 0 1px 0 rgba(255,255,255,0.45), inset 0 0 0 1px rgba(125,211,252,0.7),
           inset 0 -30px 60px -40px rgba(125,211,252,0.5),
-          0 30px 80px -30px rgba(10,6,40,0.9), 0 0 60px -8px rgba(125,211,252,0.6);
+          0 30px 80px -30px rgba(4,8,30,0.9), 0 0 60px -8px rgba(125,211,252,0.6);
       }
       .ch-card[data-active="true"] {
         transform: scale(1.28);
         box-shadow:
           inset 0 1px 0 rgba(255,255,255,0.5), inset 0 0 0 1px rgba(125,211,252,0.9),
           inset 0 -30px 60px -40px rgba(125,211,252,0.55),
-          0 30px 80px -30px rgba(10,6,40,0.9), 0 0 70px -6px rgba(125,211,252,0.75);
+          0 30px 80px -30px rgba(4,8,30,0.9), 0 0 70px -6px rgba(125,211,252,0.75);
       }
+      /* brutalist label: solid square tab glued to the corner */
       .ch-label {
-        position: relative; z-index: 2; display: flex; align-items: center; gap: 7px;
-        font: 600 clamp(0.5rem, 0.62vw, 0.62rem) var(--mono); letter-spacing: 0.22em;
-        text-transform: uppercase; color: #a5b4fc;
+        position: absolute; left: 0; top: 0; z-index: 3; padding: 4px 9px 4px 8px;
+        background: var(--ink); color: #00101c; border-radius: 0 0 9px 0;
+        font: 700 clamp(0.46rem, 0.56vw, 0.58rem) var(--mono); letter-spacing: 0.18em; text-transform: uppercase;
       }
-      .ch-label::before {
-        content: ""; width: 5px; height: 5px; border-radius: 50%; background: #7dd3fc; box-shadow: 0 0 8px #7dd3fc;
-      }
+      .ch-indigo .ch-label { background: #a5b4fc; }
       .ch-body {
-        position: relative; z-index: 2; margin-top: 0.55em;
+        position: relative; z-index: 2; margin-top: clamp(1.3rem, 1.9vw, 1.7rem);
         font-size: clamp(0.62rem, 0.8vw, 0.8rem); line-height: 1.5; color: #dbe4ff;
       }
-      .ch-body .fx-chip { padding: 3px 8px; font-size: 0.56rem; }
-      .ch-row { display: flex; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
-      .ch-row b { font-weight: 500; color: #7dd3fc; }
       .ch-year { font: 700 clamp(1.1rem, 2vw, 1.9rem) var(--mono); color: #fff; letter-spacing: -0.02em; }
       .ch-name { margin-top: 2px; color: #c7d2fe; }
+      .ch-title {
+        font: 600 clamp(0.74rem, 1vw, 1rem)/1.25 var(--mono); color: #fff; letter-spacing: -0.01em;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      /* a little "screen content" so the screens read as interfaces, not blank glass */
+      .ch-art { position: absolute; left: clamp(10px, 1.1vw, 16px); right: clamp(10px, 1.1vw, 16px); bottom: clamp(10px, 1.1vw, 16px);
+        display: grid; gap: 5px; pointer-events: none; z-index: 2; }
+      .ch-art i { display: block; height: 4px; border-radius: 4px; background: rgba(199,210,254,0.22); }
+      .ch-art i:nth-child(1) { width: 70%; background: linear-gradient(90deg, rgba(125,211,252,0.8), rgba(125,211,252,0.1)); }
+      .ch-art i:nth-child(2) { width: 42%; }
+      @media (max-width: 480px) { .ch-art { display: none; } .ch-body { font-size: 0.6rem; } }
 
       /* ---------- the model in the middle ---------- */
       .world-subject {
-        position: absolute; left: 50%; top: 46%; width: min(44vw, 620px); height: 86vh; translate: -50% -50%;
+        position: absolute; left: 50%; top: var(--sy); width: var(--sw); height: var(--sh); translate: -50% -50%;
         transform: scale(calc(1 - var(--a, 0) * 0.4 + var(--b, 0) * 0.4));
-        opacity: calc((1 - var(--a, 0) * 0.7 + var(--b, 0) * 0.7) * (1 - var(--j, 0) * 5));
+        opacity: calc(1 - var(--a, 0) * 0.7 + var(--b, 0) * 0.7);
         pointer-events: none; will-change: transform, opacity;
       }
-      @media (max-width: 1023px) { .world-subject { width: 92vw; height: 62vh; top: 40%; } }
 
       /* ---------- scroll-in depth for blocks of DOM (bento etc.) ---------- */
       @supports (animation-timeline: view()) {
         @keyframes riseIn {
-          from { transform: perspective(1400px) rotateX(12deg) translateY(50px) scale(0.97); opacity: 0; }
-          to   { transform: none; opacity: 1; }
+          from { transform: perspective(1400px) rotateX(14deg) translateY(60px) scale(0.97); }
+          to   { transform: none; }
         }
-        .rise { animation: riseIn linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+        /* "backwards" so the tile's own hover transform works again once it has arrived */
+        .rise { animation: riseIn linear backwards; animation-timeline: view(); animation-range: entry 0% entry 65%; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .ch-bob, .floor i { animation: none; }
+        .ch-bob { animation: none; }
         .world-type, .world-subject, .ch-cyl { transform: none; }
       }
     `}</style>

@@ -1,11 +1,25 @@
 "use client";
 
+/* ====================================================================
+   ABOUT  —  src/app/about/page.js
+   Needs: components/World.js, components/fix.js, components/Hud.js,
+          components/about/index.js (your About content as glass tiles)
+
+     Act 1  INTRO    the astronaut inside a ring of glass screens
+     Act 2  STORY    the world backs off; your About tiles take over
+     Act 3  JOURNEY  a tall, scroll-pinned stage. Scrolling turns the ring
+                     to each chapter in turn. Click a chapter (or its
+                     glass screen) to travel straight to it.
+   ==================================================================== */
+
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import pkalast from "../../../public/background/pkalast.png";
 import NavBar from "../components/navigation/Navbar";
 import Footer from "../components/navigation/Footer";
 import ClientOnly from "../components/ClientOnly";
+import AboutDetails from "../components/about";
 import {
   ActNav,
   Backdrop,
@@ -16,18 +30,8 @@ import {
   Typewriter,
   useStage,
 } from "../components/Hud";
-import AboutDetails from "../components/about";
-import {
-  Aurora,
-  FxStyles,
-  GlassShapes,
-  GridLines,
-  Index,
-  Marquee,
-  Panel,
-  Progress,
-  Slam,
-} from "../components/fix";
+import { Aurora, FxStyles, GridLines, Marks, Panel, Progress, Slam, Swatches } from "../components/fix";
+import { World, WorldStyles, SectionHead, useWorld, useJourney } from "../components/world";
 
 const Starsbg = dynamic(() => import("../components/Starsbg"), { ssr: false });
 const RenderModel = dynamic(() => import("../components/RenderModel"), { ssr: false });
@@ -45,7 +49,6 @@ const PROFILE = {
     "Electrical Engineering student at IIT Jodhpur. I build ML systems, full-stack dashboards and blockchain integrations, and design the visuals for campus fests.",
 };
 
-// Phrases typed out after "I am ..."
 const TYPED_PHRASES = [
   "an Electrical Engineering student",
   "a software developer",
@@ -53,29 +56,129 @@ const TYPED_PHRASES = [
   "a design lead",
 ];
 
-// [period, title, detail]
+// [label on the screen, name]
 const TIMELINE = [
-  ["Aug 2023", "Joined IIT Jodhpur", "B.Tech, Electrical Engineering"],
-  ["2025", "Built and optimised", "Ultrasound guidance · Overstock AI"],
-  ["Nov 2025", "Led digital design", "Prometeo'26 · IGNUS'26"],
-  ["May 2026", "BNY intern", "Blockchain / funds control"],
+  ["2023", "IIT Jodhpur begins"],
+  ["2025", "ML + full-stack builds"],
+  ["2025–26", "Design lead, two fests"],
+  ["2026", "BNY blockchain intern"],
 ];
 
 const ACTS = ["INTRO", "STORY", "JOURNEY"];
 
 /* ------------------------------------------------------------------ */
+/*  The ring: 6 screens, 60 degrees apart.                             */
+/*  Four are the timeline stops, two are shortcuts.                    */
+/*  Stops sit at 0, -60, -120 ... so later ones arrive from the right. */
+/* ------------------------------------------------------------------ */
+const STEP = 60;
+const Y_OFFSETS = [0, -14, 12, -8];
+
+const YEAR_ITEMS = TIMELINE.map(([year, label], i) => ({
+  key: `y${i}`,
+  ang: -STEP * i,
+  y: Y_OFFSETS[i],
+  tone: i % 2 ? "indigo" : undefined,
+  label: `Chapter 0${i + 1}`,
+  body: (
+    <>
+      <div className="ch-year">{year}</div>
+      <div className="ch-name">{label}</div>
+    </>
+  ),
+}));
+
+const SHORTCUT = (key, ang, label, title, sub, go, extra = {}) => ({
+  key,
+  ang,
+  label,
+  go,
+  body: (
+    <>
+      <div className="ch-title">{title}</div>
+      <div className="ch-name">{sub}</div>
+    </>
+  ),
+  ...extra,
+});
+
+const ITEMS = [
+  ...YEAR_ITEMS,
+  SHORTCUT("resume", STEP, "Resume", "The full picture", "Open in a new tab", "resume", { y: -10 }),
+  SHORTCUT("projects", STEP * 2, "Projects", "See what I built", "Go to /projects", "projects", {
+    tone: "indigo",
+    y: 12,
+  }),
+];
+
+/* How the ring turns (degrees). When the journey begins, the first stop faces
+   the camera at 34 deg; each STEP of extra spin brings the next one there. */
+const WORLD_VARS = {
+  "--spin0": "20deg",
+  "--sa": "-35deg",
+  "--sb": "49deg", // 34 - (20 - 35)
+  "--sj": `${STEP * (TIMELINE.length - 1)}deg`,
+  "--rb": 0.95,
+  // the astronaut sits high inside its canvas, so its box is placed lower than the planet's
+  "--d-sy": "61%",
+  "--d-sh": "72vh",
+  "--d-cy": "50%",
+  "--m-sy": "37%",
+};
+
+/* ------------------------------------------------------------------ */
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 export default function About() {
-  const { ready, onDone, mainRef, actRefs, jump } = useStage();
+  const router = useRouter();
+  const { ref: worldRef, onProgress } = useWorld();
+  const { ready, onDone, mainRef, actRefs, jump } = useStage({ onProgress });
+  const { active, goTo } = useJourney(worldRef, actRefs[2], TIMELINE.length);
+
+  // before the journey starts, show the first stop in the readout
+  const cur = active < 0 ? 0 : active;
+  const [year, label] = TIMELINE[cur];
+
+  const onPick = (i, it) => {
+    if (i < TIMELINE.length) return goTo(i);
+    if (it.go === "resume") return window.open(PROFILE.resume, "_blank", "noopener,noreferrer");
+    if (it.go === "projects") return router.push("/projects");
+  };
 
   return (
     <>
       <HudStyles />
       <FxStyles />
+      <WorldStyles />
       <style>{`
-        .tl-dot { transition: background 0.25s, box-shadow 0.25s; }
-        .tl-item:hover .tl-dot { background: #7dd3fc; box-shadow: 0 0 16px #7dd3fc; }
+        .hero-wash {
+          position: absolute; inset: auto 0 0 0; height: 46vh; pointer-events: none;
+          background: linear-gradient(180deg, transparent, rgba(0, 8, 20, 0.55) 70%);
+        }
+
+        /* journey list rows */
+        .jr-row {
+          display: flex; align-items: center; gap: 14px; width: 100%;
+          padding: 10px 10px; border-radius: 10px; text-align: left; color: #94a3b8;
+          font: 0.8rem ui-monospace, SFMono-Regular, Menlo, monospace;
+          box-shadow: inset 2px 0 0 transparent;
+          transition: background .25s, color .25s, box-shadow .25s;
+        }
+        .jr-row > span:first-child { color: rgba(125,211,252,0.6); }
+        .jr-row > span:nth-child(2) { flex: 1; min-width: 0; }
+        .jr-row > span:last-child { color: #7dd3fc; opacity: 0; transition: opacity .25s; }
+        .jr-row:hover { background: rgba(125,211,252,0.08); color: #e2e8f0; }
+        .jr-row[data-on="true"] { background: rgba(125,211,252,0.12); color: #fff; box-shadow: inset 2px 0 0 #7dd3fc; }
+        .jr-row[data-on="true"] > span:first-child { color: #e0f2fe; }
+        .jr-row[data-on="true"] > span:last-child { opacity: 1; }
+
+        .jr-year { color: #7dd3fc; text-shadow: 0 0 40px rgba(125,211,252,0.35); }
+        .jr-dot {
+          padding: 8px 0; border-radius: 10px; font: 0.7rem ui-monospace, SFMono-Regular, Menlo, monospace;
+          letter-spacing: 0.08em; color: #94a3b8; background: rgba(255,255,255,0.04);
+          transition: background .25s, color .25s;
+        }
+        .jr-dot[data-on="true"] { background: rgba(125,211,252,0.18); color: #fff; }
       `}</style>
 
       <ReadyContext.Provider value={ready}>
@@ -85,7 +188,7 @@ export default function About() {
         <main
           ref={mainRef}
           data-act="0"
-          style={{ overflowX: "clip", "--y3": "4vh", "--s3": 0.82 }}
+          style={{ overflowX: "clip" }}
           className={`relative flex min-h-[100svh] flex-col items-center justify-between ${
             ready ? "page-ready" : ""
           }`}
@@ -95,7 +198,7 @@ export default function About() {
 
           <Aurora />
           <GridLines />
-          <GlassShapes />
+          <Marks label="About — Tanisha Sonkar — 2026" />
           <Backdrop image={pkalast}>
             <ClientOnly>
               <Starsbg />
@@ -109,12 +212,23 @@ export default function About() {
             </div>
           </div>
 
-          {/* =================== ASTRONAUT STAGE (fixed, travels) =================== */}
-          <div className="planet-stage">
-            <div className="parallax-near relative h-full w-full">
-              <div className="orbit-scene">
-                <div className="orbit-ring" />
-              </div>
+          {/* =========================== THE WORLD =========================== */}
+          <World
+            worldRef={worldRef}
+            items={ITEMS}
+            active={active}
+            onPick={onPick}
+            vars={WORLD_VARS}
+            type={
+              <>
+                <div className="world-kicker">About · Sonkar</div>
+                <h1 className="giant special-gothic">
+                  <span className="sr-only">Tanisha Sonkar</span>
+                  <Slam text="TANISHA" trigger="ready" delay={250} />
+                </h1>
+              </>
+            }
+            subject={
               <div className="relative flex h-full w-full items-center justify-center">
                 <ClientOnly>
                   <RenderModel>
@@ -122,50 +236,53 @@ export default function About() {
                   </RenderModel>
                 </ClientOnly>
               </div>
-            </div>
-          </div>
+            }
+          />
 
           {/* ============================ ACT 1: INTRO ============================ */}
-          {/* No z-index on this section: title (z-4) sits behind the stage (z-5), glass card (z-10) in front. */}
           <section
             ref={actRefs[0]}
-            className="pointer-events-none relative flex min-h-[100svh] w-full items-center py-28"
+            className="pointer-events-none relative z-10 flex min-h-[100svh] w-full items-end px-[var(--m)] pb-[12vh] lg:pb-[11vh]"
           >
-            <div className="mx-auto w-full max-w-[1400px] px-[var(--m)]">
-              <div className="lg:w-[54%]">
-                <h1 className="relative z-[4] special-gothic uppercase leading-[0.84] tracking-[-0.02em] text-white text-[15vw] sm:text-[11vw] lg:text-[7vw]">
-                  <span className="sr-only">Tanisha Sonkar</span>
-                  <span className="drift-l block">
-                    <Slam text="TANISHA" trigger="ready" delay={250} />
-                  </span>
-                  <span className="drift-r block">
-                    <Slam text="SONKAR" trigger="ready" delay={450} className="outline" />
-                  </span>
-                </h1>
+            <div className="hero-wash" />
 
-                <div className="reveal relative z-10 mt-8 max-w-[34rem]" style={{ "--i": 1 }}>
-                  <Panel title="00 / Whoami" className="pointer-events-auto">
-                    <PromptLine cmd="whoami" />
-                    <p className="mt-4 font-mono text-lg text-slate-100 sm:text-xl">
-                      I am <Typewriter phrases={TYPED_PHRASES} />
-                    </p>
-                    <p className="mt-3 font-serif text-base leading-relaxed text-slate-300/90 sm:text-lg">
-                      {PROFILE.intro}
-                    </p>
-                    <div className="mt-6 flex flex-wrap items-center gap-4">
-                      <button type="button" onClick={() => jump(1)} className="fx-btn fx-btn-purple">
-                        My Story
-                      </button>
-                      <a href={PROFILE.resume} target="_blank" rel="noreferrer" className="fx-btn fx-btn-white">
-                        Resume
-                      </a>
-                    </div>
-                  </Panel>
+            <div className="relative grid w-full items-end gap-8 lg:grid-cols-[minmax(24rem,1fr)_auto_1fr]">
+              <div className="max-w-sm">
+                <div className="reveal pointer-events-auto" style={{ "--i": 0 }}>
+                  <PromptLine cmd="whoami" className="!tracking-[0.05em]" />
+                </div>
+                <p className="reveal mt-4 font-mono text-lg text-slate-200 sm:text-xl" style={{ "--i": 1 }}>
+                  I am <Typewriter phrases={TYPED_PHRASES} />
+                </p>
+                <p
+                  className="reveal mt-4 font-serif text-sm leading-relaxed text-slate-300/85 sm:text-base"
+                  style={{ "--i": 2 }}
+                >
+                  {PROFILE.intro}
+                </p>
+                <div className="fx-tools reveal mt-5" style={{ "--i": 3 }}>
+                  <span>Figma</span>
+                  <span>Illustrator</span>
+                  <span>DaVinci</span>
+                  <Swatches />
                 </div>
               </div>
+
+              <div
+                className="reveal pointer-events-auto flex flex-wrap items-center justify-start gap-4 lg:justify-center"
+                style={{ "--i": 3 }}
+              >
+                <button type="button" onClick={() => jump(1)} className="fx-btn fx-btn-primary">
+                  My Story
+                </button>
+                <a href={PROFILE.resume} target="_blank" rel="noreferrer" className="fx-btn fx-btn-soft">
+                  Resume
+                </a>
+              </div>
+
             </div>
 
-            <div className="fx-out-4 pointer-events-none absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
+            <div className="fx-out-4 pointer-events-none absolute bottom-5 left-1/2 hidden -translate-x-1/2 lg:block">
               <button
                 type="button"
                 onClick={() => jump(1)}
@@ -178,32 +295,20 @@ export default function About() {
             </div>
           </section>
 
-          {/* ======================= TAPE (scroll-driven) ======================= */}
-          <div className="pointer-events-none relative z-20 w-full py-12">
-            <Marquee variant="outline" reverse items={["Signals", "Embedded", "Intelligence", "Systems"]} />
-            <Marquee items={["Electrical", "Software", "Interfaces", "Curiosity"]} />
-          </div>
-
-          {/* ============================ ACT 2: STORY (bento) ============================ */}
+          {/* ======================= ACT 2: STORY (12-col bento) ======================= */}
           <section
             ref={actRefs[1]}
             className="pointer-events-none relative z-10 flex min-h-[100svh] w-full items-center justify-center px-[var(--m)] py-24"
           >
-            <div className="w-full max-w-[1200px]">
-              <div className="reveal pointer-events-auto relative" style={{ "--i": 0 }}>
-                <Index n="02" />
-                <div className="fx-rule">
-                  <span>[02] Dossier</span>
-                  <span>About · Skills · Experience</span>
-                </div>
-                <h2 className="special-gothic mt-6 uppercase leading-[0.9] tracking-[-0.01em] text-white text-[10vw] sm:text-[6.5vw] lg:text-[3.4vw]">
-                  <Slam text="Who's behind" />
-                  <Slam text="the code" className="outline" delay={150} />
-                </h2>
-                <p className="mt-6 max-w-md text-slate-300 sm:text-lg">
-                  The short version, straight from the source.
-                </p>
-              </div>
+            <div className="mx-auto w-full max-w-[1280px]">
+              <SectionHead
+                n="02"
+                label="Dossier"
+                aside="About / Skills / Experience"
+                lines={["Who's behind", "the code"]}
+              >
+                The short version, straight from the source.
+              </SectionHead>
 
               <div className="mt-10">
                 <AboutDetails />
@@ -211,57 +316,68 @@ export default function About() {
             </div>
           </section>
 
-          {/* ============================ ACT 3: JOURNEY ============================ */}
-          <section
-            ref={actRefs[2]}
-            className="pointer-events-none relative z-10 flex min-h-[100svh] w-full flex-col items-center px-[var(--m)] pb-24 pt-28"
-          >
-            <div className="reveal pointer-events-auto relative w-full max-w-[1280px]" style={{ "--i": 0 }}>
-              <Index n="03" />
-              <div className="fx-rule">
-                <span>[03] Journey</span>
-                <span>2023 — 2026</span>
+          {/* ================= ACT 3: JOURNEY (tall, scroll-pinned) =================
+              The section is 420vh tall; its content is pinned to the screen.
+              Scrolling through it turns the ring one stop per year. */}
+          <section ref={actRefs[2]} className="pointer-events-none relative z-10 h-[340vh] w-full">
+            <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between px-[var(--m)] pb-8 pt-28">
+              <div className="mx-auto w-full max-w-[1280px]">
+                <SectionHead
+                  n="03"
+                  label="Journey"
+                  aside="Scroll to travel"
+                  lines={["The road", "so far"]}
+                >
+                  Four chapters so far. Scroll, or pick one.
+                </SectionHead>
               </div>
-              <h2 className="special-gothic mt-6 uppercase leading-[0.9] tracking-[-0.01em] text-white text-[10vw] sm:text-[6.5vw] lg:text-[3.4vw]">
-                <Slam text="The road" />
-                <Slam text="so far" className="outline" delay={150} />
-              </h2>
-              <p className="mt-6 max-w-sm text-slate-300 sm:text-lg">
-                Four chapters so far, each one a new system to learn.
-              </p>
-            </div>
 
-            <div className="reveal pointer-events-auto mt-10 w-full max-w-[1100px] lg:mt-auto" style={{ "--i": 1 }}>
-              <Panel>
-                <div className="relative">
-                  <div className="absolute left-[12%] right-[12%] top-[5px] hidden h-px bg-gradient-to-r from-transparent via-sky-300/50 to-transparent lg:block" />
-                  <ol className="relative grid gap-6 py-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-2">
-                    {TIMELINE.map(([when, title, detail]) => (
-                      <li key={when} className="tl-item flex cursor-default flex-col items-start lg:items-center lg:text-center">
-                        <span className="tl-dot block h-[11px] w-[11px] rotate-45 border border-sky-300/70 bg-[#030a1a]" />
-                        <span className="mt-3 font-mono text-xs tracking-[0.22em] text-sky-300">{when}</span>
-                        <span className="mt-1 text-sm text-slate-100">{title}</span>
-                        <span className="mt-0.5 text-xs text-slate-400">{detail}</span>
-                      </li>
-                    ))}
-                  </ol>
+              <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div className="reveal pointer-events-auto flex flex-wrap gap-3" style={{ "--i": 1 }}>
+                  <Link href="/" className="fx-btn fx-btn-ghost">
+                    ← Home
+                  </Link>
+                  <Link href="/projects" className="fx-btn fx-btn-primary">
+                    Projects →
+                  </Link>
                 </div>
-              </Panel>
-            </div>
 
-            <div
-              className="reveal pointer-events-auto mt-10 flex flex-wrap items-center justify-center gap-5"
-              style={{ "--i": 2 }}
-            >
-              <Link href="/" className="fx-btn fx-btn-ghost">
-                ← Home
-              </Link>
-              <a href={PROFILE.resume} target="_blank" rel="noreferrer" className="fx-btn fx-btn-white">
-                Resume
-              </a>
-              <Link href="/projects" className="fx-btn fx-btn-purple">
-                Projects →
-              </Link>
+                <div className="reveal pointer-events-auto w-full lg:w-[380px]" style={{ "--i": 2 }}>
+                  <Panel title="Timeline">
+                    <div className="flex items-end justify-between gap-4">
+                      <div className="jr-year special-gothic text-5xl leading-none sm:text-6xl">{year}</div>
+                      <div className="text-right">
+                        <div className="font-mono text-[0.62rem] tracking-[0.3em] text-sky-300">
+                          CHAPTER {String(cur + 1).padStart(2, "0")} / {String(TIMELINE.length).padStart(2, "0")}
+                        </div>
+                        <div className="special-gothic mt-1 text-lg uppercase text-white sm:text-2xl">{label}</div>
+                      </div>
+                    </div>
+
+                    {/* tablets and up: one row per year */}
+                    <ol className="mt-4 hidden divide-y divide-white/10 sm:block">
+                      {TIMELINE.map(([y, l], i) => (
+                        <li key={`${y}-${i}`}>
+                          <button type="button" className="jr-row" data-on={i === cur} onClick={() => goTo(i)}>
+                            <span>{y}</span>
+                            <span>{l}</span>
+                            <span>●</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+
+                    {/* phones: four small chapter buttons */}
+                    <div className="mt-4 grid grid-cols-4 gap-1.5 sm:hidden">
+                      {TIMELINE.map(([y], i) => (
+                        <button key={`${y}-${i}`} type="button" className="jr-dot" data-on={i === cur} onClick={() => goTo(i)}>
+                          {y}
+                        </button>
+                      ))}
+                    </div>
+                  </Panel>
+                </div>
+              </div>
             </div>
           </section>
 

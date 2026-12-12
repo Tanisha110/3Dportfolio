@@ -107,7 +107,7 @@ const AboutDetails = () => {
         {/* UPDATED: icons for docker, mongodb, flask, express, solidity, pytorch, opencv, figma, illustrator added */}
         <img
           className="h-auto w-full"
-          src="https://skillicons.dev/icons?i=js,html,css,anaconda,bootstrap,c,cpp,java,matlab,nextjs,nodejs,express,py,flask,react,sklearn,pytorch,opencv,tailwind,threejs,mongodb,docker,solidity,vscode,git,github,pandas,numpy,figma,ai"
+          src="https://skillicons.dev/icons?i=js,html,css,bootstrap,c,cpp,java,matlab,nextjs,nodejs,experess,py,flask,react,sklearn,opencv,tailwind,threejs,mongodb,vscode,git,github,figma,ai"
           alt="Tanisha110 skills"
           loading="lazy"
         />
